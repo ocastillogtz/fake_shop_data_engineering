@@ -2,7 +2,7 @@ import csv
 from psycopg2.extras import execute_batch
 from psycopg2.extensions import connection
 import logging
-from get_connection import get_connection
+from db.get_connection import get_connection
 
 def main(conn: connection, output_csv_file_path: str):
     """
@@ -45,6 +45,6 @@ def main(conn: connection, output_csv_file_path: str):
 if __name__ == "__main__":
     try:
         with get_connection() as conn:
-            main(conn,"inventory_mock_data.csv")
+            main(conn, "inventory_mock_data.csv")
     except Exception as e:
         raise

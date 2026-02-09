@@ -1,10 +1,10 @@
 import pandas as pd
-import psycopg2
 from psycopg2.extensions import connection
-from get_connection import get_connection
+from db.get_connection import get_connection
 
 def main(conn: connection) -> None:
 
+    #todo change this to psycopg only, therefore we are depending on a function that might become deprecated
     df = pd.read_sql("SELECT * FROM supplier", conn)
     df.to_parquet("supplier.parquet", index=False)
 
@@ -16,6 +16,9 @@ def main(conn: connection) -> None:
 
     df = pd.read_sql("SELECT * FROM purchase_order", conn)
     df.to_parquet("purchase_order.parquet", index=False)
+
+    df = pd.read_sql("SELECT * FROM item", conn)
+    df.to_parquet("item.parquet", index=False)
 
     df = pd.read_sql("SELECT * FROM purchase_order_item", conn)
     df.to_parquet("purchase_order_item.parquet", index=False)

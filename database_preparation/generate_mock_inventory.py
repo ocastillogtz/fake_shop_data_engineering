@@ -60,4 +60,4 @@ def main(input_items_file_path:str,
     logging.info("oh yeah, inventory_mock_data.csv generated")
 
 if __name__ == "__main__":
-    main("items_mock_data.csv","inventory_mock_data.csv")
+    main("items_mock_data.csv", "inventory_mock_data.csv")

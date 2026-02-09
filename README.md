@@ -144,3 +144,32 @@ You can find the code here: *create_tables_of_fake_shop.py*
   - Load the data to the DB *load_inventory_table.py*
 - Purchase Orders
   - Creates and load the data to the DB *generate_purchase_order_and_load*
+
+## Databricks
+I think it is possible to connect the Supabase with Databricks, but so far, I think it is only for professional accounts and I'm testing a free account
+### Export data from the DB(Postgresql by Supabase) and import it in DBricks
+In order to do this we export the data of our tables in the Parquet format. *backup_tables_as_parquet.py*
+
+## Event streaming system 
+in this case we use Redpanda (Compatible with the Kafka API)
+### Docker for local redpanda
+Find more info here: https://docs.redpanda.com/current/get-started/quick-start/
+
+You are going to download 3 files:
+- docker-compose.yml
+- rpk-profile.yaml
+- bootstrap.yml
+  - Here you are going to set the following parameters as False:
+    - *auto_create_topics_enabled*, this is a very nice way to test redpanda without bringing your own data, this simulates a stream of mock events. Since we have our own data, we don't need this. 
+
+then you do  ```docker compose up -d``` inside the folder where you have the docker-compose file. 
+
+## Stream data, Events
+
+
+#### Cart checked out
+This is when the simulated user proceeds to buy a shopping cart
+
+#### Client Identify
+We check whether the client exists, otherwise we create one, either with data or anonymous. 
+

@@ -5,7 +5,7 @@ import random
 import numpy as np
 import pandas as pd
 from psycopg2.extensions import connection
-from get_connection import get_connection
+from db.get_connection import get_connection
 
 PURCHASE_ORDER_SQL = """
 INSERT INTO purchase_order (

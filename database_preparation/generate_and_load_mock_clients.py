@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from faker import Faker
 from psycopg2.extras import execute_values
 from psycopg2.extensions import connection
-from get_connection import get_connection
+from db.get_connection import get_connection
 
 fake = Faker()
 

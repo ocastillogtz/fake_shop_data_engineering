@@ -2,7 +2,7 @@ import csv
 from psycopg2.extras import execute_batch
 from psycopg2.extensions import connection
 import logging
-from get_connection import get_connection
+from db.get_connection import get_connection
 
 
 def main(conn: connection,csv_data_path:str) -> None:
@@ -63,10 +63,43 @@ def load_suppliers_from_csv(conn, csv_path: str):
     conn.commit()
     logging.info(f"Ohhh, yeah. Loaded {len(rows)} suppliers")
 
+def insert_supplier(
+    cur,
+    name: str,
+    description: str,
+    email: str | None,
+    phone: str | None,
+    created_at,
+    updated_at,
+):
+    insert_sql = """
+        INSERT INTO supplier (
+            name,
+            description,
+            email,
+            phone,
+            created_at,
+            updated_at
+        )
+        VALUES (%s, %s, %s, %s, %s, %s)
+        ON CONFLICT (email) DO NOTHING
+    """
+
+    cur.execute(
+        insert_sql,
+        (
+            name,
+            description,
+            email,
+            phone,
+            created_at,
+            updated_at,
+        )
+    )
 
 if __name__ == "__main__":
     try:
         with get_connection() as conn:
-            main(conn,"suppliers_mock_data.csv")
+            main(conn, "suppliers_mock_data.csv")
     except Exception as e:
         raise
