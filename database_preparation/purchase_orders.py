@@ -5,7 +5,8 @@ import random
 import numpy as np
 import pandas as pd
 from psycopg2.extensions import connection
-from db.get_connection import get_connection
+from db.connection import get_connection
+from typing import List, Dict
 
 PURCHASE_ORDER_SQL = """
 INSERT INTO purchase_order (
@@ -34,18 +35,6 @@ INSERT INTO purchase_order_item (
 VALUES %s
 """
 
-items_df = pd.read_csv("items_mock_data.csv")
-
-items_catalog = [
-    {
-        "item_id": idx + 1,  # or fetch real item_id from DB
-        "sku": row["sku"],
-        "mean_price": float(row["unit_price"]),
-        "velocity": row["abc_category"]
-    }
-    for idx, row in items_df.iterrows()
-]
-
 def quantity_by_velocity(velocity: str) -> int:
     if velocity == "A":
         return max(1, np.random.poisson(3))
@@ -70,7 +59,56 @@ def random_timestamp(start, end):
     delta = end - start
     return start + timedelta(seconds=random.randint(0, int(delta.total_seconds())))
 
-def insert_orders(conn, orders, batch_size=500):
+
+def smart_datetime(start_date, end_date):
+    #Generate weighted random date
+    delta_days = (end_date - start_date).days
+
+    while True:
+        random_day = start_date + timedelta(days=random.randint(0, delta_days))
+        weekday = random_day.weekday()
+
+        # Define weights of each weekday
+        # Monday=0, Sunday=6
+        weights = {
+            0: 0.6,  # Monday
+            1: 0.7,  # Tuesday
+            2: 0.9,  # Wednesday
+            3: 1.0,  # Thursday
+            4: 1.0,  # Friday
+            5: 1.0,  # Saturday
+            6: 0.8  # Sunday
+        }
+
+        if random.random() < weights[weekday]:
+            break
+
+    # --- STEP 2: Generate normally distributed time ---
+
+    mean_hour = 16
+    std_dev = 3  # tweak for spread
+
+    hour = np.random.normal(mean_hour, std_dev)
+
+    # Clip to valid range
+    hour = max(0, min(23.999, hour))
+
+    h = int(hour)
+    m = int((hour - h) * 60)
+    s = int((((hour - h) * 60) - m) * 60)
+
+    # --- Combine date + time ---
+
+    return datetime(
+        year=random_day.year,
+        month=random_day.month,
+        day=random_day.day,
+        hour=h,
+        minute=m,
+        second=s
+    )
+
+def load(conn: connection, orders: List[Dict], batch_size=500):
     cur = conn.cursor()
 
     for i in range(0, len(orders), batch_size):
@@ -120,18 +158,23 @@ def insert_orders(conn, orders, batch_size=500):
 
     cur.close()
 
-def generate_orders(n_orders, client_ids, items_catalog):
+def generate_orders(n_orders, client_ids, items_catalog,start_date: str):
+    """
+    Process a date string in YYYY-MM-DD format.
+
+    Args:
+        start_date: A string like "2000-08-15".
+    """
     return [
-        generate_purchase_order(random.choice(client_ids), items_catalog)
+        generate_purchase_order(random.choice(client_ids), items_catalog,start_date)
         for _ in range(n_orders)
     ]
 
 
-def generate_purchase_order(client_id: int, items_catalog: list):
+def generate_purchase_order(client_id: int, items_catalog: list,start_date_str):
     now = datetime.utcnow()
-    start_date = now - timedelta(days=365)
-
-    order_date = random_timestamp(start_date, now)
+    start_date = datetime.strptime(start_date_str, "%Y-%m-%d")
+    order_date = smart_datetime(start_date, now)
     created_at = order_date + timedelta(minutes=random.randint(1, 30))
     updated_at = created_at + timedelta(minutes=random.randint(1, 90))
 
@@ -172,19 +215,37 @@ def generate_purchase_order(client_id: int, items_catalog: list):
         },
         "purchase_order_items": order_items
     }
-def main(conn:connection, orders_number:int,clients_number:int) -> None:
+def generate(orders_number:int,clients_number:int, start_date: str, mock_purchase_orders_csv_filename="mock_purchase_orders.csv") -> List[Dict]:
+    items_df = pd.read_csv("items_mock_data.csv")
+
+    # generate the catalog with their item_id, which is not included in the begininng, additionally we rename some attributes.
+    items_catalog = [
+        {
+            "item_id": idx + 1,  # or fetch real item_id from DB
+            "sku": row["sku"],
+            "mean_price": float(row["unit_price"]),
+            "velocity": row["abc_category"]
+        }
+        for idx, row in items_df.iterrows()
+    ]
 
     orders = generate_orders(
         n_orders=orders_number,
         client_ids=[x for x in range(1,clients_number)],
-        items_catalog=items_catalog
+        items_catalog=items_catalog,
+        start_date = start_date
     )
 
-    insert_orders(conn, orders)
+    df = pd.DataFrame(orders)
+    df.to_csv(mock_purchase_orders_csv_filename, index=False)
+
+    return orders
+
 
 if __name__ == "__main__":
     try:
         with get_connection() as conn:
-            main(conn,50000,2000)
+            orders = generate(50000,2000)
+            load(conn, orders)
     except Exception as e:
         raise

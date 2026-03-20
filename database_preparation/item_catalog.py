@@ -1,7 +1,10 @@
 import pandas as pd
-import random
 from datetime import datetime, timedelta
 import random
+import csv
+from psycopg2.extras import execute_batch
+import logging
+from psycopg2.extensions import connection
 
 def vary_price(base_price: float, variation: float = 0.10) -> float:
     """
@@ -18,7 +21,7 @@ def vary_price(base_price: float, variation: float = 0.10) -> float:
     return round(base_price * multiplier, 2)
 
 
-def main(item_mock_data_csv_output_file_name:str,item_number_in_catalog:int):
+def generate(item_mock_data_csv_output_file_name:str,item_number_in_catalog:int):
     suppliers = {
         1: "Aurora String Works",
         2: "Redwood Tone Company",
@@ -134,5 +137,51 @@ def main(item_mock_data_csv_output_file_name:str,item_number_in_catalog:int):
     df = pd.DataFrame(rows)
     df.to_csv(item_mock_data_csv_output_file_name, index=False)
 
+
+def load(conn: connection, item_data_input_csv_path: str):
+    """
+    Loads item data from a CSV file into the item table.
+    Assumes supplier_id already exists in the supplier table.
+    """
+
+    insert_sql = """
+        INSERT INTO item (
+            supplier_id,
+            sku,
+            name,
+            description,
+            unit_price,
+            abc_category,
+            created_at,
+            updated_at
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+    """
+
+    with open(item_data_input_csv_path, newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+
+
+        rows = [
+            (
+                int(row["supplier_id"]),
+                row["sku"],
+                row["name"],
+                row["description"],
+                float(row["unit_price"]),
+                row["abc_category"],
+                row["created_at"],
+                row["updated_at"],
+            )
+            for row in reader
+        ]
+
+    with conn.cursor() as cur:
+        execute_batch(cur, insert_sql, rows, page_size=200)
+
+    conn.commit()
+    logging.info(f"Ohh yeah, Loaded {len(rows)} items")
+
+
 if __name__ == "__main__":
-    main()
+    generate()

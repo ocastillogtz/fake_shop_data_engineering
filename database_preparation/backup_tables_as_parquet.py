@@ -1,6 +1,6 @@
 import pandas as pd
 from psycopg2.extensions import connection
-from db.get_connection import get_connection
+from db.connection import get_connection
 
 def main(conn: connection) -> None:
 

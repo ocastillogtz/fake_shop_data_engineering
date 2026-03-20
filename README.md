@@ -49,6 +49,24 @@ In the Supabase interface you can get the <many-lower-case-letter> string by cli
 ### Test the connection to the Supabase 
 Test connection by attempting to get the time of the DB system *test_connection.py*
 
+### Alternative, run a PostgreSQL DB with Docker
+``` 
+$ docker run --name some-postgres -e POSTGRES_PASSWORD=mysecretpassword -d -p 5432:5432 postgres
+``` 
+More info: https://hub.docker.com/_/postgres
+
+You are going to need more data in the env to use your local Postgres DB
+``` 
+SUPABASE_DB_HOST=localhost
+SUPABASE_DB_NAME=postgres
+SUPABASE_DB_USER=postgres # this is the default name of the db admin
+SUPABASE_DB_PASSWORD=<your db password>
+SUPABASE_DB_PORT=5432
+database_user=<your user to manipulate tables and stuff> 
+# as the password for the user declared above, I'm going to use the same password as the DB admin.
+``` 
+[!IMPORTANT] 
+Remember, this is for learning, not for production. Don't risk your data. This is not the correct way to manage the security of your databases.
 
 ### Create a Tables
 - Suppliers
