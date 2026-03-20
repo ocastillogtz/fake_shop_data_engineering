@@ -2,7 +2,8 @@ from simulator.checkout_sim import run_simulation
 import pandas as pd
 from pathlib import Path
 import logging
-
+import json
+from confluent_kafka import Producer
 
 ABC_VELOCITY_WEIGHT = {
     "A": 0.7,
@@ -10,6 +11,12 @@ ABC_VELOCITY_WEIGHT = {
     "C": 0.1,
 }
 def items_df_to_simulator_payload(df):
+    """
+    We create a subset of the item catalog, we substitute the letter based item velocity for a float that represents
+    the likelihood of that item to be sold. Those parameters are defined in the variable: ABC_VELOCITY_WEIGHT
+    :param df:
+    :return: List of dictionaries with the following structure: {item_id, unit_price, item_sold_probability}
+    """
     required_cols = {"id", "unit_price", "abc_category"}
 
     missing = required_cols - set(df.columns)
@@ -27,6 +34,17 @@ def items_df_to_simulator_payload(df):
         for _, row in df.iterrows()
     ]
 
+def clients_df_to_clients_list(df):
+    required_cols = {"email"}
+
+    missing = required_cols - set(df.columns)
+    if missing:
+        raise ValueError(f"Missing required columns: {missing}")
+    return [ row["email"] for _, row in df.iterrows() ]
+
+
+
+# We retrieve the parquet file for the clients that we created in the db preparation step
 client_parquet_path = (
     Path(__file__)
     .resolve()
@@ -37,7 +55,8 @@ client_parquet_path = (
 )
 logging.debug("retrieving the following file: " + str(client_parquet_path))
 df_clients = pd.read_parquet(client_parquet_path)
-print(df_clients)
+
+# We retrieve the parquet file for the items(the item catalog) that we created in the db preparation step
 item_parquet_path = (
     Path(__file__)
     .resolve()
@@ -48,7 +67,7 @@ item_parquet_path = (
 )
 logging.debug("retrieving the following file: " + str(item_parquet_path))
 df_items = pd.read_parquet(item_parquet_path)
-print(df_items)
+
 item_catalog = items_df_to_simulator_payload(df_items)
-print(item_catalog)
-#run_simulation(item_catalog, existing_clients)
+existing_clients = clients_df_to_clients_list(df_clients)
+run_simulation(item_catalog, existing_clients)

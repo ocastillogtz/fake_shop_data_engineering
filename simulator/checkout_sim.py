@@ -13,9 +13,20 @@ from simulator.item_sampler import sample_items
 from simulator.client_sampler import sample_client
 
 
-producer = Producer({
-    "bootstrap.servers": "localhost:9092"
-})
+# Redpanda external broker
+bootstrap_servers = "localhost:19092"
+
+# Configure producer with SASL authentication
+producer_conf = {
+    "bootstrap.servers": bootstrap_servers,
+    "sasl.mechanisms": "SCRAM-SHA-256",
+    "security.protocol": "SASL_PLAINTEXT",  #don't do this if you have real data, please use enviroment variables.
+    "sasl.username": "superuser",  #don't do this if you have real data, please use enviroment variables.
+    "sasl.password": "secretpassword" #don't do this if you have real data, please use enviroment variables.
+}
+
+producer = Producer(producer_conf)
+
 
 
 def run_simulation(item_catalog, existing_clients):
@@ -50,6 +61,5 @@ def run_simulation(item_catalog, existing_clients):
             key=event["event_id"].encode(),
             value=json.dumps(event).encode(),
         )
-        producer.flush()
 
-        print("Produced CheckoutRequested:", event["event_id"])
+        print("Produced CheckoutRequested:", event)
